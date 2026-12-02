@@ -85,7 +85,8 @@ Status: **Final** (tidak bergantung jawaban stakeholder) atau **Sementara**
 - **Keputusan:** Setiap angsuran mendapat kode bayar sendiri (16 digit,
   format sama), nominal tetap, sekali bayar, dan menghasilkan NTPD sendiri.
   Pembayaran angsuran memakai `Idempotency-Key` seperti pembayaran yang ada.
-  CR ke Bank Mitra dikirim sebelum 19 Februari 2027.
+  CR ke Bank Mitra dikirim paling lambat 12 Februari 2027 agar disetujui
+  sebelum antrean bank terbuka setelah 19 Februari.
 - **Alasan:** Paling sesuai aturan bank yang berjalan dan kebutuhan
   rekonsiliasi harian per NTPD. Perlu konfirmasi bank apakah kode bayar baru
   dengan format sama tetap memerlukan perubahan di sisi bank.
@@ -169,8 +170,10 @@ Status: **Final** (tidak bergantung jawaban stakeholder) atau **Sementara**
   tagihan). (Q11)
 - **Opsi:** tidak berlaku; berlaku sekali per tagihan (maks Rp500.000)
   mengurangi pokok yang diangsur; berlaku per angsuran.
-- **Keputusan:** Sementara, insentif tidak berlaku untuk tagihan yang
-  memiliki permohonan aktif. Desain menyisakan titik perluasan untuk opsi
+- **Keputusan:** Sementara, insentif tidak berlaku untuk kode bayar angsuran
+  dan untuk kode bayar SPPT yang permohonannya `DISETUJUI`. Pelunasan sekaligus
+  saat permohonan masih `DIAJUKAN` tetap boleh memakai insentif karena
+  merupakan pelunasan sekaligus (SPEC BR-23). Desain menyisakan titik perluasan untuk opsi
   "sekali per tagihan". Opsi per angsuran ditolak karena melanggar batas
   Rp500.000 per tagihan.
 - **Alasan:** Posisi terbaru yang dilaporkan dan paling sederhana dibangun.

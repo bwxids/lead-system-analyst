@@ -7,7 +7,8 @@ Penyusun: Lead System Analyst, Pusdatin · 3 Februari 2027
 > stakeholder: lihat pertanyaan di `QUESTIONS.md` dan alasannya di
 > `DECISIONS.md`. Bertanda **Usulan** berarti tidak ada di sumber dan diusulkan
 > analis. Aturan tanpa tanda berasal langsung dari Pergub 7/2027 atau catatan
-> teknis Pusdatin.
+> teknis Pusdatin. Jika sumber bertentangan, urutan prioritasnya: Pergub →
+> catatan teknis → memo Kabid → notulen/email (D1).
 >
 > **Konvensi.** Semua nominal dalam Rupiah bulat (integer). Semua aturan
 > tanggal memakai **tanggal kalender WIB (UTC+7)**; server dan database tetap
@@ -60,7 +61,8 @@ setiap angsuran dapat dibayar lewat kanal yang ada dengan NTPD sendiri.
 ### 3.1 Kelayakan permohonan
 
 Pemeriksaan dilakukan saat pengajuan **berurutan BR-01 → BR-06**; error yang
-dikembalikan adalah aturan pertama yang gagal.
+dikembalikan adalah aturan pertama yang gagal. Validasi format data pemohon
+(BR-07, error `DATA_TIDAK_VALID`) dijalankan lebih dulu, sebelum BR-01.
 
 - **BR-01** Tagihan untuk kode bayar SPPT harus ada di e-Bayar. Jika tidak:
   `TAGIHAN_TIDAK_DITEMUKAN`.
@@ -78,7 +80,7 @@ dikembalikan adalah aturan pertama yang gagal.
   terakhir 1 Agustus 2027. Jika tidak: `LEWAT_BATAS_PENGAJUAN`. Asumsi soal
   cara hitung, Q10/D9.
 - **BR-06** Jumlah angsuran *n* memenuhi 2 ≤ *n* ≤ `max_angsuran` **dan** *n* ≤
-  jumlah slot jatuh tempo yang tersedia menurut BR-08 s.d. BR-10 dengan
+  jumlah slot jatuh tempo yang tersedia menurut BR-09 s.d. BR-11 dengan
   menganggap tanggal persetujuan = tanggal pengajuan (termasuk BR-10a). Jika tidak:
   `JUMLAH_ANGSURAN_TIDAK_VALID`. `max_angsuran` adalah parameter, nilai awal
   **3**, tidak boleh dikonfigurasi > 6 (Pergub Ps. 3(1)). Asumsi nilai awal
@@ -131,7 +133,9 @@ dikembalikan adalah aturan pertama yang gagal.
   angsuran ke-*n* = pokok − (*n* − 1) × floor(pokok ÷ *n*). Jumlah seluruh
   angsuran = pokok. Asumsi, Q13/D12.
 - **BR-13** Setiap angsuran mendapat kode bayar unik 16 digit (format sama
-  dengan kode bayar SPPT) yang dibentuk saat persetujuan. Asumsi, Q4/D5.
+  dengan kode bayar SPPT) yang dibentuk saat persetujuan. Untuk permohonan
+  yang disetujui sebelum Tahap 2 live, kode bayar dibentuk saat Tahap 2 live.
+  Asumsi, Q4/D5.
 - **BR-14** Kode bayar angsuran dapat dibayar sejak keputusan terbit, dalam
   urutan apa pun (Usulan). Pembayaran harus sebesar nominal inquiry (nominal
   angsuran + denda per hari bayar); pembayaran sebagian tidak didukung.
@@ -276,8 +280,9 @@ Semua error memakai format yang ada: `{"error": {"code": "...", "message": "..."
 - **Bank Mitra (CR, D5/D6):** kode bayar angsuran 16 digit; inquiry
   mengembalikan nominal yang sudah termasuk denda hari itu; bank membayar
   persis nominal inquiry; satu kode bayar sekali bayar; file setoran harian
-  23.00 WIB satu baris per NTPD, termasuk NTPD angsuran. CR dikirim sebelum
-  19 Februari 2027 (`PLAN.md`).
+  23.00 WIB satu baris per NTPD, termasuk NTPD angsuran. CR dikirim paling
+  lambat 12 Februari 2027 agar disetujui sebelum antrean bank terbuka setelah
+  19 Februari (`PLAN.md`).
 - **Rekonsiliasi Perbendaharaan:** setiap baris file bank dicocokkan ke tepat
   satu `angsuran` (atau tagihan biasa) melalui NTPD.
 - **BPHTB dan SKL:** tidak ada perubahan kontrak; tetap membaca `BELUM_BAYAR`/

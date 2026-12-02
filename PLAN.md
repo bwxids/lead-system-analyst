@@ -28,7 +28,7 @@ Tahap 1 adalah Senin 8 Maret, karena SPPT baru dibagikan pertengahan Maret.
 | Tahap | Tanggal rilis | Isi (rujukan SPEC) | Syarat masuk |
 | --- | --- | --- | --- |
 | **0. Persiapan** | 3–12 Feb | Kirim QUESTIONS (P1) dan memo lingkup ke Kabid; drafting CR bank; kickoff dev pakai asumsi | — |
-| **1. Pengajuan & persetujuan** | Senin 1 Mar (cadangan 8 Mar) | `POST /angsuran/simulasi`, `POST /angsuran`, `GET /angsuran/{kode}`, dashboard dan API internal UPPRD, keputusan, audit log, enkripsi data pribadi, SMS keputusan (BR-01–BR-13, BR-19, BR-24, BR-25) | Jawaban P1 Q1, Q2, Q7, Q9, Q14; login internal UPPRD tersedia; data SPPT 2027 ada (Q6); format keputusan dari Hukum (Q17) |
+| **1. Pengajuan & persetujuan** | Senin 1 Mar (cadangan 8 Mar) | `POST /angsuran/simulasi`, `POST /angsuran`, `GET /angsuran/{kode}`, dashboard dan API internal UPPRD, keputusan, audit log, enkripsi data pribadi, SMS keputusan (BR-01–BR-12, BR-19, BR-24, BR-25; kode bayar BR-13 dibentuk saat Tahap 2 live) | Jawaban P1 Q1, Q2, Q7, Q9, Q14, atau persetujuan Kabid untuk rilis dengan asumsi `DECISIONS.md`; login internal UPPRD tersedia; data SPPT 2027 ada (Q6); format keputusan dari Hukum (Q17) |
 | **2. Pembayaran** | Senin 15 Mar **[hitungan]**, paling lambat Senin 22 Mar | Kode bayar angsuran di inquiry/payment, denda, pelunasan lewat kode bayar SPPT, insentif ditolak, rekonsiliasi, pengingat SMS (BR-14–BR-23, BR-26) | CR disetujui bank sebelum 19 Feb; UAT bank lulus; jawaban Q4, Q11, Q12, Q13, Q18 |
 | **3. Penyempurnaan** | April–Juli (sebelum freeze 14 Agt) | WhatsApp (jika kontrak ada, Q15), insentif opsi B (jika diputuskan, Q11), uji beban puncak (NFR-03) | Keputusan stakeholder; kontrak WhatsApp |
 
