@@ -92,22 +92,25 @@ Status: **Final** (tidak bergantung jawaban stakeholder) atau **Sementara**
   dengan format sama tetap memerlukan perubahan di sisi bank.
 - **Status:** Sementara (Q4).
 
-### D6 — Kode bayar SPPT saat permohonan aktif *(usulan)*
+### D6 — Kode bayar SPPT diblokir selama angsuran disetujui *(usulan)*
 
 - **Masalah:** Tidak diatur di sumber. Jika kode bayar SPPT tetap bisa
   dibayar penuh setelah permohonan disetujui, WP bisa membayar ganda atau
   nominal inquiry tidak sesuai sisa kewajiban. (Q18)
-- **Opsi:** (a) kode bayar SPPT diblokir selama permohonan aktif; (b) inquiry
-  kode bayar SPPT mengembalikan sisa yang belum dibayar sebagai pelunasan
+- **Opsi:** (a) kode bayar SPPT diblokir selama permohonan `DISETUJUI`; (b)
+  inquiry kode bayar SPPT mengembalikan total sisa angsuran sebagai pelunasan
   sekaligus.
-- **Keputusan:** (b): inquiry kode bayar SPPT saat permohonan disetujui
-  mengembalikan total sisa angsuran yang belum dibayar ditambah denda.
-  Pembayaran ini melunasi semua angsuran tersisa. Selama permohonan
-  `DIAJUKAN`, kode bayar SPPT tetap bisa dibayar lunas dan permohonan otomatis
-  dibatalkan.
-- **Alasan:** WP tetap punya jalan melunasi lebih cepat, tidak ada pembayaran
-  ganda. Perlu dikonfirmasi bersama CR bank (Q4) karena nominal inquiry SPPT
-  menjadi dinamis.
+- **Keputusan:** (a). Selama `DISETUJUI`, inquiry dan payment kode bayar SPPT
+  ditolak dengan `TAGIHAN_DALAM_ANGSURAN`. WP yang ingin lunas lebih cepat
+  membayar kode bayar angsuran tersisa, yang memang boleh dibayar kapan saja
+  (SPEC BR-14). Selama `DIAJUKAN`, kode bayar SPPT tetap bisa dibayar lunas dan
+  permohonan otomatis dibatalkan (SPEC BR-21, BR-22).
+- **Alasan:** Versi awal memilih (b), tetapi saat ditinjau ulang (b)
+  menghasilkan satu NTPD untuk beberapa angsuran, padahal Perbendaharaan
+  meminta NTPD per angsuran. (b) juga membuka race condition (angsuran dibayar
+  di antara inquiry dan payment SPPT) dan menambah perubahan di bank (nominal
+  SPPT dinamis). (a) mencapai tujuan yang sama tanpa mekanisme baru. Bank perlu
+  menampilkan error inquiry sebagai pesan ke WP (masuk CR, Q4).
 - **Status:** Sementara (Q18, terkait Q4).
 
 ### D7 — Rilis bertahap
@@ -148,20 +151,31 @@ Status: **Final** (tidak bergantung jawaban stakeholder) atau **Sementara**
   hari); Pergub Ps. 3(2) mewajibkan angsuran terakhir ≤ jatuh tempo SPPT dan
   Ps. 4(1) mewajibkan permohonan ≥30 hari sebelum jatuh tempo SPPT; draft v0
   memakai tanggal server (UTC). (Q9, Q10)
-- **Opsi:** lihat Q9 (A/B/C) dan Q10 (A/B).
-- **Keputusan:** Semua tanggal dihitung dalam WIB. Jatuh tempo angsuran
-  tanggal 30 setiap bulan, untuk Februari tanggal terakhir bulan. Angsuran
-  ke-1 jatuh di bulan persetujuan jika tanggal persetujuan ≥7 hari kalender
-  sebelum tanggal jatuh tempo bulan itu, selain itu di bulan berikutnya
-  *(usulan)*. Membayar tepat pada tanggal jatuh tempo tidak terlambat.
-  Permohonan diterima jika tanggal pengajuan ≤ jatuh tempo SPPT − 30 hari
-  kalender (inklusif).
-- **Alasan:** Mempertahankan tanggal 30 dari memo, mengikuti batas Pergub, dan
-  menghindari tanggal tidak valid. Angka 7 hari tidak ada di sumber dan perlu
-  disetujui Kabid.
+- **Opsi:** (a) jadwal dihitung dari tanggal persetujuan (sesuai memo); (b)
+  jadwal dihitung dari tanggal pengajuan dengan jeda yang cukup untuk
+  keputusan dan pembayaran.
+- **Keputusan:** (b). Semua tanggal dihitung dalam WIB. Jatuh tempo tanggal 30
+  setiap bulan, untuk Februari tanggal terakhir bulan. Angsuran ke-1 jatuh di
+  bulan pengajuan jika jatuh tempo bulan itu ≥14 hari kalender setelah tanggal
+  pengajuan, selain itu di bulan berikutnya *(usulan)*. Jadwal di simulasi =
+  jadwal di keputusan. Sistem tidak pernah mengubah jumlah atau nominal
+  angsuran. Jika keputusan terbit kurang dari 7 hari sebelum angsuran ke-1,
+  seluruh jadwal digeser satu bulan bila masih ≤ jatuh tempo SPPT; jika tidak
+  muat, permohonan hanya dapat ditolak dan WP mengajukan ulang (SPEC BR-08e,
+  BR-10). Membayar tepat pada tanggal jatuh tempo tidak terlambat. Permohonan
+  diterima jika tanggal pengajuan ≤ jatuh tempo SPPT − 30 hari kalender
+  (inklusif).
+- **Alasan:** Versi awal menghitung jadwal dari tanggal persetujuan dan
+  mengurangi jumlah angsuran secara otomatis bila persetujuan terlambat. Saat
+  ditinjau ulang, cara itu mengubah pilihan WP tanpa persetujuannya (nominal
+  per bulan naik) dan membuat simulasi berbeda dari keputusan. Konsekuensi
+  yang perlu disampaikan ke Kabid: dengan minimum 2 angsuran dan jatuh tempo
+  SPPT 31 Agustus, pengajuan terakhir yang masih layak adalah 16 Juli 2027
+  **[hitungan]**, lebih awal dari batas Pergub 1 Agustus. Angka 14 dan 7 hari
+  tidak ada di sumber dan perlu disetujui Kabid.
 - **Status:** Sementara (Q9, Q10).
 
-### D10 — Insentif tidak berlaku untuk tagihan yang diangsur
+### D10 — Insentif tetap berlaku (sesuai memo), sekali per tagihan, di balik parameter
 
 - **Masalah:** Memo tertulis Kabid menyatakan insentif tetap berlaku; email
   Kasubid Penagihan menyatakan hanya untuk pelunasan sekaligus dengan klaim
@@ -170,16 +184,19 @@ Status: **Final** (tidak bergantung jawaban stakeholder) atau **Sementara**
   tagihan). (Q11)
 - **Opsi:** tidak berlaku; berlaku sekali per tagihan (maks Rp500.000)
   mengurangi pokok yang diangsur; berlaku per angsuran.
-- **Keputusan:** Sementara, insentif tidak berlaku untuk kode bayar angsuran
-  dan untuk kode bayar SPPT yang permohonannya `DISETUJUI`. Pelunasan sekaligus
-  saat permohonan masih `DIAJUKAN` tetap boleh memakai insentif karena
-  merupakan pelunasan sekaligus (SPEC BR-23). Desain menyisakan titik perluasan untuk opsi
-  "sekali per tagihan". Opsi per angsuran ditolak karena melanggar batas
-  Rp500.000 per tagihan.
-- **Alasan:** Posisi terbaru yang dilaporkan dan paling sederhana dibangun.
-  Risiko: bertentangan dengan memo tertulis dan klaim lisan belum
-  terverifikasi; wajib konfirmasi tertulis Kabid sebelum UAT. Jika berubah,
-  ada tambahan pekerjaan backend dan QA.
+- **Keputusan:** Berlaku sekali per tagihan: kode insentif dimasukkan saat
+  pengajuan, divalidasi dengan aturan insentif yang ada, potongan maks
+  Rp500.000 mengurangi pokok sebelum dibagi, kuota dicadangkan sejak
+  pengajuan. Semua di balik parameter `insentif_angsuran_aktif` (nilai awal
+  true); jika Kabid mengonfirmasi posisi Kasubid, parameter dimatikan tanpa
+  perubahan kode (SPEC BR-12, BR-23, BR-23a). Opsi per angsuran ditolak
+  karena melanggar batas Rp500.000 per tagihan.
+- **Alasan:** Versi awal memilih "tidak berlaku" berdasarkan email Kasubid.
+  Saat ditinjau ulang, itu bertentangan dengan D1: memo tertulis Kabid
+  berada di atas email, dan klaim persetujuan lisan belum terverifikasi.
+  Parameter membuat kedua kemungkinan murah untuk dijalankan. Risiko: jika
+  insentif sempat berlaku lalu dimatikan, perlakuan WP berbeda. Karena itu Q11
+  harus dijawab tertulis sebelum Tahap 1 live; tanpa jawaban, mengikuti memo.
 - **Status:** Sementara (Q11).
 
 ### D11 — Denda mengikuti Pergub Ps. 5; perjanjian tidak batal otomatis

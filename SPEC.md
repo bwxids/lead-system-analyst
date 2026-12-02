@@ -30,14 +30,13 @@ setiap angsuran dapat dibayar lewat kanal yang ada dengan NTPD sendiri.
 | Dashboard UPPRD: verifikasi, setujui, tolak, terbitkan keputusan | Tahap 1 |
 | Cek angsuran publik dengan kode bayar SPPT | Tahap 1 |
 | Kode bayar per angsuran, inquiry/payment e-Bayar dan Bank Mitra, rekonsiliasi | Tahap 2 (bergantung CR bank, Q4) |
-| Denda keterlambatan angsuran, pelunasan sisa lewat kode bayar SPPT | Tahap 2 |
+| Denda keterlambatan angsuran, blokir kode bayar SPPT selama angsuran | Tahap 2 |
 | Pengingat SMS H-3 | Tahap 2 |
 
 **Di luar lingkup** (rilis ini)
 
 - Angsuran untuk tunggakan tahun pajak sebelumnya (2024–2026). Asumsi, Q2/D3.
 - Pengingat WhatsApp (belum ada kontrak). Asumsi, Q15/D14.
-- Insentif untuk tagihan yang diangsur. Asumsi, Q11/D10.
 - Pembatalan perjanjian otomatis karena terlambat. Asumsi, Q12/D11.
 - Perubahan pada Layanan BPHTB dan Penerbitan SKL (D4).
 - Pembayaran sebagian atas satu kode bayar.
@@ -54,7 +53,7 @@ setiap angsuran dapat dibayar lewat kanal yang ada dengan NTPD sendiri.
 | Bank Mitra | Inquiry dan payment kode bayar; file setoran harian | Integrasi host-to-host yang ada |
 | Bidang Perbendaharaan | Rekonsiliasi harian per NTPD | File/laporan rekonsiliasi |
 | Layanan BPHTB, Penerbitan SKL | Membaca status SPPT | Kontrak yang ada, tidak berubah |
-| Admin Pusdatin | Mengelola parameter (`max_angsuran`, `tanggal_mulai_jatuh_tempo`, kalender libur) | Konfigurasi |
+| Admin Pusdatin | Mengelola parameter (`max_angsuran`, `tanggal_mulai_jatuh_tempo`, `insentif_angsuran_aktif`, kalender libur) | Konfigurasi |
 
 ## 3. Aturan bisnis
 
@@ -80,14 +79,14 @@ dikembalikan adalah aturan pertama yang gagal. Validasi format data pemohon
   terakhir 1 Agustus 2027. Jika tidak: `LEWAT_BATAS_PENGAJUAN`. Asumsi soal
   cara hitung, Q10/D9.
 - **BR-06** Jumlah angsuran *n* memenuhi 2 ≤ *n* ≤ `max_angsuran` **dan** *n* ≤
-  jumlah slot jatuh tempo yang tersedia menurut BR-09 s.d. BR-11 dengan
-  menganggap tanggal persetujuan = tanggal pengajuan (termasuk BR-10a). Jika tidak:
+  jumlah slot jatuh tempo yang tersedia menurut BR-09 s.d. BR-11 dan BR-10a,
+  dihitung dari tanggal pengajuan. Jika tidak:
   `JUMLAH_ANGSURAN_TIDAK_VALID`. `max_angsuran` adalah parameter, nilai awal
   **3**, tidak boleh dikonfigurasi > 6 (Pergub Ps. 3(1)). Asumsi nilai awal
   dan minimum 2, Q7/D8.
 - **BR-07** Data pemohon wajib: kode bayar SPPT, NIK (16 digit angka), nama,
   nomor HP, persetujuan penggunaan nomor HP untuk SMS (boleh tidak), dan foto
-  KTP (JPG/PNG, ≤ 2 MB). Permohonan yang lolos BR-01–BR-07 dianggap **diterima
+  KTP (JPG/PNG, ≤ 2 MB). Kode insentif opsional (BR-23). Permohonan yang lolos BR-01–BR-07 dianggap **diterima
   lengkap** pada tanggal pengajuan. Asumsi soal isi kelengkapan, Q16/D15;
   batas 2 MB adalah Usulan.
 
@@ -103,14 +102,18 @@ dikembalikan adalah aturan pertama yang gagal. Validasi format data pemohon
   diputuskan* di dashboard; statusnya tidak berubah otomatis.
 - **BR-08c** Penolakan wajib menyertakan alasan (teks, 10–500 karakter,
   Usulan).
-- **BR-08d** Saat disetujui, sistem membentuk jadwal (BR-09 s.d. BR-12) dan
+- **BR-08d** Saat disetujui, sistem menetapkan jadwal (BR-08e) dan
   menerbitkan keputusan bernomor yang memuat jumlah angsuran, besar setiap
   angsuran, dan tanggal jatuh tempo setiap angsuran (Pergub Ps. 4(3)). Metode
   tanda tangan menunggu Hukum (Q17).
-- **BR-08e** Jika saat persetujuan slot yang tersedia < *n* yang diajukan
-  (karena persetujuan terbit lebih lambat), dashboard menampilkan peringatan
-  dan *n* disesuaikan menjadi jumlah slot tersedia; jika slot < 2, permohonan
-  hanya dapat ditolak. *n* akhir tercantum di keputusan. Asumsi, Q9/D9.
+- **BR-08e** Jadwal dibentuk saat pengajuan (BR-09 s.d. BR-12) dan sama
+  dengan yang ditampilkan di simulasi. Saat persetujuan, jumlah dan nominal
+  angsuran **tidak pernah diubah sistem**. Jika (jatuh tempo angsuran ke-1 −
+  tanggal persetujuan) < 7 hari kalender, seluruh jadwal digeser satu bulan
+  dengan jumlah dan nominal tetap, asalkan angsuran terakhir masih memenuhi
+  BR-11. Jika tidak memenuhi, persetujuan ditolak dengan `JADWAL_TIDAK_MUAT`
+  dan Kepala UPPRD hanya dapat menolak permohonan dengan alasan; WP dapat
+  mengajukan ulang dengan *n* lebih kecil. Asumsi, Q9/D9.
 - **BR-08f** WP menerima SMS ketika permohonan disetujui atau ditolak, jika
   memberi persetujuan SMS. Usulan.
 
@@ -119,9 +122,10 @@ dikembalikan adalah aturan pertama yang gagal. Validasi format data pemohon
 - **BR-09** Tanggal jatuh tempo angsuran pada suatu bulan adalah tanggal 30;
   untuk bulan dengan kurang dari 30 hari (Februari) dipakai tanggal terakhir
   bulan itu (Asumsi, Q9/D9).
-- **BR-10** Angsuran ke-1 jatuh di bulan persetujuan jika (tanggal jatuh tempo
-  bulan itu − tanggal persetujuan) ≥ 7 hari kalender; jika tidak, di bulan
-  berikutnya. Angsuran berikutnya jatuh di bulan-bulan berurutan (Usulan,
+- **BR-10** Angsuran ke-1 jatuh di bulan pengajuan jika (tanggal jatuh tempo
+  bulan itu − tanggal pengajuan) ≥ 14 hari kalender; jika tidak, di bulan
+  berikutnya. Angka 14 = ±5 hari kerja untuk keputusan + 7 hari bagi WP untuk
+  membayar. Angsuran berikutnya jatuh di bulan-bulan berurutan (Usulan,
   Q9/D9).
 - **BR-10a** Jatuh tempo angsuran tidak boleh lebih awal dari parameter
   `tanggal_mulai_jatuh_tempo` (kosong = tidak berlaku). Dipakai jika Tahap 2
@@ -129,9 +133,10 @@ dikembalikan adalah aturan pertama yang gagal. Validasi format data pemohon
   siap. Slot sebelum tanggal ini tidak tersedia. Usulan, D7.
 - **BR-11** Jatuh tempo angsuran terakhir ≤ jatuh tempo SPPT (Pergub Ps.
   3(2)). Slot yang melewati jatuh tempo SPPT tidak tersedia.
-- **BR-12** Nominal angsuran ke-1 s.d. ke-(*n*−1) = floor(pokok ÷ *n*);
-  angsuran ke-*n* = pokok − (*n* − 1) × floor(pokok ÷ *n*). Jumlah seluruh
-  angsuran = pokok. Asumsi, Q13/D12.
+- **BR-12** Pokok diangsur = pokok − potongan insentif (BR-23; 0 jika tanpa
+  insentif). Nominal angsuran ke-1 s.d. ke-(*n*−1) = floor(pokok diangsur ÷
+  *n*); angsuran ke-*n* = pokok diangsur − (*n* − 1) × floor(pokok diangsur ÷
+  *n*). Jumlah seluruh angsuran = pokok diangsur. Asumsi, Q13/D12.
 - **BR-13** Setiap angsuran mendapat kode bayar unik 16 digit (format sama
   dengan kode bayar SPPT) yang dibentuk saat persetujuan. Untuk permohonan
   yang disetujui sebelum Tahap 2 live, kode bayar dibentuk saat Tahap 2 live.
@@ -164,17 +169,29 @@ dikembalikan adalah aturan pertama yang gagal. Validasi format data pemohon
 - **BR-21** Kode bayar SPPT selama permohonan `DIAJUKAN`: tetap dapat dibayar
   lunas seperti biasa; setelah pembayaran sukses, permohonan menjadi
   `DIBATALKAN`. Asumsi, Q18/D6.
-- **BR-22** Kode bayar SPPT selama permohonan `DISETUJUI`: inquiry
-  mengembalikan Σ (nominal + denda per hari bayar) seluruh angsuran yang belum
-  `LUNAS`. Pembayaran sukses menandai semua angsuran tersisa `LUNAS` (satu
-  NTPD) dan tagihan SPPT `LUNAS`. Asumsi, Q18/D6.
+- **BR-22** Kode bayar SPPT selama permohonan `DISETUJUI`: inquiry dan
+  payment (e-Bayar dan bank) ditolak dengan `TAGIHAN_DALAM_ANGSURAN`, dengan
+  pesan untuk memakai kode bayar angsuran. WP yang ingin lunas lebih cepat
+  membayar kode bayar angsuran yang tersisa (BR-14), sehingga tetap satu NTPD
+  per angsuran. Persetujuan permohonan dan pembayaran kode bayar SPPT diproses
+  atomik terhadap tagihan yang sama (tidak bisa terjadi bersamaan). Asumsi,
+  Q18/D6.
 
 ### 3.6 Insentif
 
-- **BR-23** Kode insentif ditolak dengan `INSENTIF_TIDAK_BERLAKU_ANGSURAN` untuk
-  kode bayar angsuran dan untuk kode bayar SPPT yang permohonannya
-  `DISETUJUI`. Pembayaran lunas kode bayar SPPT saat permohonan `DIAJUKAN`
-  (BR-21) tetap boleh memakai insentif sesuai aturan yang ada. Asumsi, Q11/D10.
+- **BR-23** Jika parameter `insentif_angsuran_aktif` = true (nilai awal
+  **true**, mengikuti memo tertulis Kabid; Asumsi, Q11/D10), WP dapat
+  memasukkan satu kode insentif **saat pengajuan**. Kode divalidasi dengan
+  aturan insentif yang ada (`min_pokok` terhadap pokok SPPT, masa berlaku pada
+  tanggal pengajuan, kuota) memakai logika `POST /insentif/validasi`; jika
+  gagal, pengajuan ditolak dengan kode error validasi insentif yang ada.
+  Potongan dihitung sekali per tagihan, maksimal Rp500.000 per tagihan.
+  Kuota dicadangkan saat pengajuan, dipakai saat `DISETUJUI`, dan dilepas saat
+  `DITOLAK` atau `DIBATALKAN`. Jika parameter = false, kode insentif pada
+  pengajuan ditolak dengan `INSENTIF_TIDAK_BERLAKU_ANGSURAN`.
+- **BR-23a** Kode insentif tidak dapat dimasukkan saat membayar kode bayar
+  angsuran (`INSENTIF_TIDAK_BERLAKU_ANGSURAN`). Pembayaran lunas kode bayar
+  SPPT saat permohonan `DIAJUKAN` (BR-21) mengikuti aturan insentif yang ada.
 
 ### 3.7 Data pribadi dan notifikasi
 
@@ -228,7 +245,7 @@ masih memenuhi BR-01 s.d. BR-06.
 
 | Entitas | Status | Transisi |
 | --- | --- | --- |
-| Angsuran | `BELUM_BAYAR` → `LUNAS` | Pembayaran kode bayar angsuran sukses, atau pelunasan lewat kode bayar SPPT (BR-22) |
+| Angsuran | `BELUM_BAYAR` → `LUNAS` | Pembayaran kode bayar angsuran sukses (BR-14) |
 | Angsuran (turunan, bukan status tersimpan) | *terlambat* | `BELUM_BAYAR` dan tanggal hari ini (WIB) > jatuh tempo |
 | Tagihan SPPT | `BELUM_BAYAR` → `LUNAS` | Tanpa angsuran: seperti sekarang. Dengan angsuran: saat angsuran terakhir `LUNAS` (BR-19) |
 
@@ -238,8 +255,8 @@ masih memenuhi BR-01 s.d. BR-06.
 
 | Tabel | Kolom utama |
 | --- | --- |
-| `permohonan_angsuran` | `id`, `nomor_permohonan`, `tagihan_id`, `nop`, `tahun_pajak`, `pokok`, `jumlah_angsuran_diajukan`, `jumlah_angsuran`, `nama_pemohon`, `nik_enc`, `no_hp_enc`, `setuju_sms`, `foto_ktp_ref`, `upprd_id`, `status`, `tanggal_pengajuan` (date WIB), `batas_keputusan` (date WIB), `diputuskan_oleh`, `diputuskan_at` (timestamptz UTC), `alasan_tolak`, `nomor_keputusan`, `created_at`, `updated_at` |
-| `angsuran` | `id`, `permohonan_id`, `ke`, `nominal`, `jatuh_tempo` (date WIB), `kode_bayar` (unik, 16 digit), `status`, `ntpd`, `dibayar_at`, `denda_dibayar`, `total_dibayar` |
+| `permohonan_angsuran` | `id`, `nomor_permohonan`, `tagihan_id`, `nop`, `tahun_pajak`, `pokok`, `kode_insentif`, `potongan`, `pokok_diangsur`, `jumlah_angsuran`, `nama_pemohon`, `nik_enc`, `no_hp_enc`, `setuju_sms`, `foto_ktp_ref`, `upprd_id`, `status`, `tanggal_pengajuan` (date WIB), `batas_keputusan` (date WIB), `diputuskan_oleh`, `diputuskan_at` (timestamptz UTC), `alasan_tolak`, `nomor_keputusan`, `created_at`, `updated_at` |
+| `angsuran` | `id`, `permohonan_id`, `ke`, `nominal`, `jatuh_tempo` (date WIB), `kode_bayar` (unik, 16 digit; kosong sampai dibentuk, BR-13), `status`, `ntpd`, `dibayar_at`, `denda_dibayar`, `total_dibayar`. Baris dibuat saat pengajuan (BR-08e) |
 | `audit_log` | `id`, `aktor`, `aksi`, `objek`, `objek_id`, `waktu`, `detail` |
 | `kalender_libur` | `tanggal`, `keterangan` |
 
@@ -252,8 +269,8 @@ Semua error memakai format yang ada: `{"error": {"code": "...", "message": "..."
 
 | Endpoint | Fungsi | Catatan |
 | --- | --- | --- |
-| `POST /angsuran/simulasi` | Body `{kode_bayar, jumlah_angsuran}` → jadwal perkiraan jika disetujui hari ini, daftar *n* yang valid | Tidak mengubah data. Error BR-01 s.d. BR-06 |
-| `POST /angsuran` | Multipart: `kode_bayar`, `jumlah_angsuran`, `nama`, `nik`, `no_hp`, `setuju_sms`, `foto_ktp` → `201 {id, nomor_permohonan, status:"DIAJUKAN", batas_keputusan}` | Wajib `Idempotency-Key` (koneksi tidak stabil). Error: `TAGIHAN_TIDAK_DITEMUKAN` 404; `TAGIHAN_SUDAH_LUNAS`, `PERMOHONAN_AKTIF_SUDAH_ADA` 409; `BUKAN_TAHUN_BERJALAN`, `POKOK_DI_BAWAH_MINIMUM`, `LEWAT_BATAS_PENGAJUAN`, `JUMLAH_ANGSURAN_TIDAK_VALID` 422; `DATA_TIDAK_VALID` 400 |
+| `POST /angsuran/simulasi` | Body `{kode_bayar, jumlah_angsuran, kode_insentif?}` → jadwal yang akan diajukan (BR-10, BR-12), potongan, daftar *n* yang valid | Tidak mengubah data, tidak mencadangkan kuota. Error BR-01 s.d. BR-06, BR-23 |
+| `POST /angsuran` | Multipart: `kode_bayar`, `jumlah_angsuran`, `nama`, `nik`, `no_hp`, `setuju_sms`, `foto_ktp`, `kode_insentif` (opsional) → `201 {id, nomor_permohonan, status:"DIAJUKAN", batas_keputusan, potongan, jadwal}` | Wajib `Idempotency-Key` (koneksi tidak stabil). Error: `TAGIHAN_TIDAK_DITEMUKAN` 404; `TAGIHAN_SUDAH_LUNAS`, `PERMOHONAN_AKTIF_SUDAH_ADA` 409; `BUKAN_TAHUN_BERJALAN`, `POKOK_DI_BAWAH_MINIMUM`, `LEWAT_BATAS_PENGAJUAN`, `JUMLAH_ANGSURAN_TIDAK_VALID`, `INSENTIF_TIDAK_BERLAKU_ANGSURAN`, error validasi insentif yang ada 422; `DATA_TIDAK_VALID` 400 |
 | `GET /angsuran/{kode_bayar_sppt}` | Status permohonan, nama dimasking, alamat objek, dan jadwal `[{ke, nominal, jatuh_tempo, kode_bayar, status, denda_hari_ini, total_hari_ini}]` | Tanpa NIK/HP (BR-24). Kode bayar angsuran hanya tampil setelah `DISETUJUI`. Rate limit (NFR-05). Asumsi: alamat objek tersedia di data SPPT, Q6 |
 
 ### 5.3 API internal UPPRD (baru, wajib login, Tahap 1)
@@ -263,7 +280,7 @@ Semua error memakai format yang ada: `{"error": {"code": "...", "message": "..."
 | `GET /internal/permohonan?status=&terlambat=` | Daftar permohonan untuk UPPRD pengguna |
 | `GET /internal/permohonan/{id}` | Detail, termasuk NIK, HP, foto KTP (dicatat di audit log) |
 | `POST /internal/permohonan/{id}/catatan` | Catatan petugas |
-| `POST /internal/permohonan/{id}/setujui` | Kepala UPPRD saja. Membentuk jadwal, kode bayar, keputusan (BR-08d/e). `403 BUKAN_WEWENANG` untuk UPPRD lain |
+| `POST /internal/permohonan/{id}/setujui` | Kepala UPPRD saja. Menetapkan jadwal, membentuk kode bayar, menerbitkan keputusan (BR-08d/e). `403 BUKAN_WEWENANG` untuk UPPRD lain; `409 JADWAL_TIDAK_MUAT` (BR-08e) |
 | `POST /internal/permohonan/{id}/tolak` | Kepala UPPRD saja. Body `{alasan}` wajib (BR-08c) |
 | `GET /internal/permohonan/{id}/keputusan` | Dokumen keputusan (PDF) |
 
@@ -271,16 +288,18 @@ Semua error memakai format yang ada: `{"error": {"code": "...", "message": "..."
 
 | Endpoint | Perubahan |
 | --- | --- |
-| `GET /tagihan/{kode_bayar}` | Menerima kode bayar angsuran: mengembalikan `jenis:"ANGSURAN"`, `angsuran_ke`, nominal, denda per hari ini (BR-16), jatuh tempo, status. Untuk kode bayar SPPT dengan permohonan `DISETUJUI`, nominal = sisa (BR-22). Field baru opsional; field lama tidak berubah |
-| `POST /tagihan/{kode_bayar}/bayar` | Menerima kode bayar angsuran; tetap wajib `Idempotency-Key`; menghasilkan NTPD per angsuran |
-| `POST /insentif/validasi` | Menolak sesuai BR-23 |
+| `GET /tagihan/{kode_bayar}` | Menerima kode bayar angsuran: mengembalikan `jenis:"ANGSURAN"`, `angsuran_ke`, nominal, denda per hari ini (BR-16), jatuh tempo, status. Untuk kode bayar SPPT dengan permohonan `DISETUJUI`: `409 TAGIHAN_DALAM_ANGSURAN` (BR-22). Field baru opsional; field lama tidak berubah |
+| `POST /tagihan/{kode_bayar}/bayar` | Menerima kode bayar angsuran; tetap wajib `Idempotency-Key`; menghasilkan NTPD per angsuran; menolak kode bayar SPPT yang sedang diangsur (BR-22) |
+| `POST /insentif/validasi` | Menolak kode bayar angsuran (BR-23a); logikanya dipakai ulang untuk validasi saat pengajuan (BR-23) |
 
 ### 5.5 Integrasi
 
 - **Bank Mitra (CR, D5/D6):** kode bayar angsuran 16 digit; inquiry
   mengembalikan nominal yang sudah termasuk denda hari itu; bank membayar
   persis nominal inquiry; satu kode bayar sekali bayar; file setoran harian
-  23.00 WIB satu baris per NTPD, termasuk NTPD angsuran. CR dikirim paling
+  23.00 WIB satu baris per NTPD, termasuk NTPD angsuran; inquiry kode bayar
+  SPPT yang sedang diangsur mengembalikan error `TAGIHAN_DALAM_ANGSURAN` yang
+  perlu ditampilkan bank sebagai pesan ke WP. CR dikirim paling
   lambat 12 Februari 2027 agar disetujui sebelum antrean bank terbuka setelah
   19 Februari (`PLAN.md`).
 - **Rekonsiliasi Perbendaharaan:** setiap baris file bank dicocokkan ke tepat
@@ -312,17 +331,23 @@ Data uji kecuali disebut lain: SPPT tahun 2027, jatuh tempo SPPT 31 Agustus
 
 **Persetujuan dan jadwal**
 
-- **AC-08** Pokok Rp2.500.000, *n* = 3, disetujui 15 Maret 2027 → jatuh tempo
+- **AC-08** Pokok Rp2.500.000, *n* = 3, tanpa insentif, diajukan 15 Maret 2027
+  dan disetujui 18 Maret 2027 → jatuh tempo
   2027-03-30, 2027-04-30, 2027-05-30; nominal 833.333, 833.333, 833.334; tiga
   kode bayar unik 16 digit; status tagihan SPPT tetap `BELUM_BAYAR`; keputusan
   bernomor memuat ketiga nominal dan tanggal.
-- **AC-09** Disetujui 25 Maret 2027, *n* = 3 → jatuh tempo 2027-04-30,
-  2027-05-30, 2027-06-30.
-- **AC-10** Fungsi jadwal dengan tanggal persetujuan 10 Februari 2027, *n* = 3
+- **AC-09** Diajukan 20 Maret 2027, *n* = 3 → jadwal di simulasi dan respons
+  pengajuan 2027-04-30, 2027-05-30, 2027-06-30 (30 Maret kurang dari 14 hari).
+- **AC-10** Fungsi jadwal dengan tanggal pengajuan 10 Februari 2027, *n* = 3
   → 2027-02-28, 2027-03-30, 2027-04-30.
-- **AC-11** Diajukan 20 Juni 2027 dengan *n* = 3, disetujui 28 Juni 2027 →
-  dashboard memperingatkan, *n* akhir = 2, jatuh tempo 2027-07-30 dan
-  2027-08-30.
+- **AC-11** Diajukan 15 Juni 2027, *n* = 2 → jadwal 2027-06-30, 2027-07-30.
+  Disetujui 25 Juni 2027 (kurang dari 7 hari sebelum angsuran ke-1) → jadwal
+  digeser menjadi 2027-07-30, 2027-08-30; *n* dan nominal tetap; keputusan
+  memuat jadwal hasil geser.
+- **AC-11b** Diajukan 15 Juni 2027, *n* = 3 → jadwal 2027-06-30, 2027-07-30,
+  2027-08-30. Disetujui 25 Juni 2027 → `409 JADWAL_TIDAK_MUAT` (geser ke 30
+  September melewati jatuh tempo SPPT); *n* tidak diubah sistem; permohonan
+  hanya dapat ditolak.
 - **AC-12** Kepala UPPRD kecamatan lain mencoba menyetujui → `403
   BUKAN_WEWENANG`. Petugas (bukan kepala) mencoba menyetujui → `403`.
 - **AC-13** Tolak tanpa alasan → `400`; dengan alasan → `DITOLAK`, SMS
@@ -346,13 +371,18 @@ Data uji kecuali disebut lain: SPPT tahun 2027, jatuh tempo SPPT 31 Agustus
 - **AC-19** Setelah angsuran ke-1 dan ke-2 dari 3 dibayar → tagihan SPPT
   `BELUM_BAYAR` dan BPHTB tetap menolak transaksi; setelah ke-3 dibayar →
   `LUNAS`, permohonan `SELESAI`.
-- **AC-20** Permohonan `DISETUJUI` (AC-08), angsuran ke-1 dibayar, inquiry kode
-  bayar SPPT pada 20 April 2027 → nominal 1.666.667; setelah dibayar, angsuran
-  ke-2 dan ke-3 `LUNAS`, tagihan `LUNAS`.
-- **AC-21** Permohonan `DIAJUKAN`, kode bayar SPPT dibayar lunas → permohonan
-  `DIBATALKAN`.
-- **AC-22** Kode insentif dipakai pada kode bayar angsuran → `422
-  INSENTIF_TIDAK_BERLAKU_ANGSURAN`.
+- **AC-20** Permohonan `DISETUJUI` (AC-08): inquiry kode bayar SPPT di
+  e-Bayar atau bank → `409 TAGIHAN_DALAM_ANGSURAN`. Angsuran ke-1 dibayar,
+  lalu kode bayar angsuran ke-2 dan ke-3 dibayar 20 April 2027 → tanpa denda,
+  dua NTPD terpisah, tagihan `LUNAS`, permohonan `SELESAI`.
+- **AC-21** Permohonan `DIAJUKAN` dengan kode insentif, kode bayar SPPT dibayar
+  lunas → permohonan `DIBATALKAN`, cadangan kuota insentif dilepas.
+- **AC-22** `insentif_angsuran_aktif` = true. Pokok Rp2.500.000, *n* = 3, kode
+  insentif valid 10% → potongan 250.000, nominal 750.000 × 3. Kode insentif
+  valid 30% → potongan dibatasi 500.000, nominal 666.666, 666.666, 666.668.
+  Kode insentif dimasukkan saat membayar kode bayar angsuran → `422
+  INSENTIF_TIDAK_BERLAKU_ANGSURAN`. Dengan parameter = false, kode insentif
+  pada pengajuan → `422 INSENTIF_TIDAK_BERLAKU_ANGSURAN`.
 - **AC-23** File setoran bank berisi 3 NTPD angsuran → ketiganya cocok ke
   tepat satu baris `angsuran` masing-masing; tidak ada selisih nominal.
 
