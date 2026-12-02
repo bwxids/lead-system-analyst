@@ -123,6 +123,8 @@ Status: **Final** (tidak bergantung jawaban stakeholder) atau **Sementara**
   permohonan disetujui (≤5 hari kerja), sehingga tahap 2 tidak terlambat bagi
   WP. Bergantung pada Q6: jika data SPPT 2027 belum ada di e-Bayar pada 1
   Maret, tahap 1 belum berdampak.
+  Pengaman: parameter `tanggal_mulai_jatuh_tempo` (SPEC BR-10a, usulan)
+  mencegah jatuh tempo angsuran sebelum kanal bayar siap jika Tahap 2 meleset.
 - **Status:** Sementara (Q5, Q6).
 
 ### D8 — Jumlah angsuran sebagai parameter

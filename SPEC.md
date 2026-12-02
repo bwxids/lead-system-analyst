@@ -53,7 +53,7 @@ setiap angsuran dapat dibayar lewat kanal yang ada dengan NTPD sendiri.
 | Bank Mitra | Inquiry dan payment kode bayar; file setoran harian | Integrasi host-to-host yang ada |
 | Bidang Perbendaharaan | Rekonsiliasi harian per NTPD | File/laporan rekonsiliasi |
 | Layanan BPHTB, Penerbitan SKL | Membaca status SPPT | Kontrak yang ada, tidak berubah |
-| Admin Pusdatin | Mengelola parameter (`max_angsuran`, kalender libur) | Konfigurasi |
+| Admin Pusdatin | Mengelola parameter (`max_angsuran`, `tanggal_mulai_jatuh_tempo`, kalender libur) | Konfigurasi |
 
 ## 3. Aturan bisnis
 
@@ -79,7 +79,7 @@ dikembalikan adalah aturan pertama yang gagal.
   cara hitung, Q10/D9.
 - **BR-06** Jumlah angsuran *n* memenuhi 2 ≤ *n* ≤ `max_angsuran` **dan** *n* ≤
   jumlah slot jatuh tempo yang tersedia menurut BR-08 s.d. BR-10 dengan
-  menganggap tanggal persetujuan = tanggal pengajuan. Jika tidak:
+  menganggap tanggal persetujuan = tanggal pengajuan (termasuk BR-10a). Jika tidak:
   `JUMLAH_ANGSURAN_TIDAK_VALID`. `max_angsuran` adalah parameter, nilai awal
   **3**, tidak boleh dikonfigurasi > 6 (Pergub Ps. 3(1)). Asumsi nilai awal
   dan minimum 2, Q7/D8.
@@ -121,6 +121,10 @@ dikembalikan adalah aturan pertama yang gagal.
   bulan itu − tanggal persetujuan) ≥ 7 hari kalender; jika tidak, di bulan
   berikutnya. Angsuran berikutnya jatuh di bulan-bulan berurutan (Usulan,
   Q9/D9).
+- **BR-10a** Jatuh tempo angsuran tidak boleh lebih awal dari parameter
+  `tanggal_mulai_jatuh_tempo` (kosong = tidak berlaku). Dipakai jika Tahap 2
+  (pembayaran) belum live, agar WP tidak terlambat karena kanal bayar belum
+  siap. Slot sebelum tanggal ini tidak tersedia. Usulan, D7.
 - **BR-11** Jatuh tempo angsuran terakhir ≤ jatuh tempo SPPT (Pergub Ps.
   3(2)). Slot yang melewati jatuh tempo SPPT tidak tersedia.
 - **BR-12** Nominal angsuran ke-1 s.d. ke-(*n*−1) = floor(pokok ÷ *n*);
