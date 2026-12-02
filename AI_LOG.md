@@ -20,6 +20,7 @@ cukup bagian yang penting.
 | 7 | Menyusun `REVIEW.md` | Lanjut susun `REVIEW.md`, lalu commit | AI menulis review untuk analis junior: ringkasan (draft belum layak kirim, ada hal yang sudah baik), 17 temuan berprioritas (8 Kritis) masing-masing dengan rujukan sumber dan nomor aturan di SPEC, serta 5 catatan belajar termasuk cara mengenali angka karangan AI (12 kali, 2%, Rp500.000 per angsuran) |
 | 8 | Cek konsistensi akhir | Cek konsistensi akhir keenam file, lalu commit | AI menjalankan skrip rujukan silang (Q/D/BR/AC/NFR) dan membaca ulang angka serta aturan antardokumen; menemukan dan memperbaiki 6 ketidakkonsistenan (lihat tabel koreksi #1–#6). Hasil akhir: tidak ada rujukan menggantung; 18 pertanyaan (12 P1, 6 P2) |
 | 9 | Tinjau ulang keputusan berisiko | Cek lagi keseluruhan, terutama D6, BR-08e, dan D10 | Ketiganya direvisi (lihat koreksi #7–#9) dan semua dokumen terkait (SPEC, DECISIONS, QUESTIONS, PLAN) diselaraskan; rujukan silang dicek ulang tanpa rujukan menggantung |
+| 10 | Pengumpulan | Buatkan zip dengan nomor ujian P-0106 | AI meng-commit log terakhir, membuat `P-0106_lead-system-analyst.zip` di folder induk repo berisi seluruh folder termasuk `.git`, lalu memverifikasi isi zip |
 
 ## Koreksi terhadap AI
 
